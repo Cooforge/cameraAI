@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10171f">
+  <meta name="description" content="Camera AI đếm số lượng người, xe và vật thể ngay trên trình duyệt. Tự động mở camera, xử lý hoàn toàn trên thiết bị của bạn.">
+  <title>Camera AI đếm số lượng</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Camera AI đếm số lượng</h1>
+    <p class="status busy" id="status" role="status"><i class="sq"></i><span id="statusText">Đang khởi động</span></p>
+  </header>
+
+  <noscript><p class="noscript">Trang này cần bật JavaScript để chạy camera AI.</p></noscript>
+
+  <main class="layout">
+    <section class="monitor" aria-label="Màn hình camera và bộ đếm">
+      <div class="unit" id="unit">
+        <div class="stage" id="stage">
+          <video id="video" playsinline muted autoplay></video>
+          <canvas id="overlay"></canvas>
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <div class="osd osd-top"><span id="osdTime">--:--:-- --/--/----</span><span id="fps">-- FPS</span></div>
+          <div class="osd osd-bottom"><span>Trong khung</span><b id="hudCount">0</b></div>
+          <div class="gate show busy" id="gate">
+            <div class="ring" aria-hidden="true"></div>
+            <h2 id="gateTitle">Đang mở camera…</h2>
+            <p id="gateMsg">Hãy bấm “Cho phép” khi trình duyệt hỏi quyền truy cập camera.</p>
+            <button class="btn solid" id="gateBtn" type="button" hidden>Thử lại</button>
+          </div>
+        </div>
+
+        <div class="tally" role="group" aria-label="Bộ đếm">
+          <div class="cell"><span class="cap">Trong khung</span><b id="statNow">0</b></div>
+          <div class="cell in line-only"><span class="cap">Vào</span><b id="statIn">0</b></div>
+          <div class="cell out line-only"><span class="cap">Ra</span><b id="statOut">0</b></div>
+        </div>
+        <p class="sum line-only">Tổng lượt qua đường đếm: <b id="statTotal">0</b></p>
+        <div class="chips" id="chips"></div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="bar">
+        <button class="btn" id="camBtn" type="button">Đổi camera</button>
+        <button class="btn" id="pauseBtn" type="button">Tạm dừng</button>
+        <button class="btn" id="snapBtn" type="button">Chụp ảnh</button>
+        <button class="btn warn" id="resetBtn" type="button">Đặt lại số đếm</button>
+      </div>
+
+      <section class="sec">
+        <h2>Đếm gì</h2>
+        <label class="field">
+          <span>Đối tượng</span>
+          <select id="filter"></select>
+        </label>
+        <label class="field">
+          <span>Độ tin cậy tối thiểu <output id="confVal">50%</output></span>
+          <input type="range" id="conf" min="20" max="90" step="5" value="50">
+        </label>
+        <label class="field">
+          <span>Mô hình AI</span>
+          <select id="model">
+            <option value="lite_mobilenet_v2">Nhanh (nhẹ, hợp điện thoại)</option>
+            <option value="mobilenet_v2">Chính xác hơn (nặng hơn)</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="sec">
+        <h2>Đường đếm vào / ra</h2>
+        <label class="switch"><input type="checkbox" id="lineOn" checked><span>Bật đường đếm</span></label>
+        <div id="lineControls">
+          <label class="field">
+            <span>Kiểu đường</span>
+            <select id="lineDir">
+              <option value="h">Đường ngang</option>
+              <option value="v">Đường dọc</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Vị trí <output id="linePosVal">50%</output></span>
+            <input type="range" id="linePos" min="10" max="90" step="1" value="50">
+          </label>
+          <p class="hint" id="dirHint"></p>
+          <button class="btn" id="swapBtn" type="button">Đảo chiều Vào / Ra</button>
+        </div>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head">
+          <h2>Nhật ký</h2>
+          <button class="btn small" id="csvBtn" type="button">Xuất CSV</button>
+        </div>
+        <ul class="log" id="log"></ul>
+        <p class="empty" id="logEmpty">Chưa có lượt nào qua đường đếm.</p>
+      </section>
+
+      <p class="note">Video được xử lý ngay trên thiết bị của bạn và không được gửi đi đâu cả.</p>
+    </aside>
+  </main>
+</body>
+</html>
